@@ -1,0 +1,43 @@
+#!/bin/bash
+
+BATTERY="/sys/class/power_supply/BAT0"
+THRESHOLD=20
+THEME="$HOME/.config/rofi/config.rasi"
+
+NOTIFIED=0
+
+while true; do
+
+    # Verificar que exista la batería
+    if [ ! -d "$BATTERY" ]; then
+        exit 1
+    fi
+
+    LEVEL=$(cat "$BATTERY/capacity")
+    STATE=$(cat "$BATTERY/status")
+
+    # Batería menor o igual al límite y descargando
+    if [ "$LEVEL" -le "$THRESHOLD" ] && [ "$STATE" = "Discharging" ]; then
+
+        if [ "$NOTIFIED" -eq 0 ]; then
+
+            rofi -e "⚠ Batería baja: ${LEVEL}%" \
+                -theme "$THEME"
+
+            NOTIFIED=1
+        fi
+
+    else
+
+        # Reiniciar notificación cuando:
+        # - conectamos el cargador
+        # - la batería vuelve a superar el límite
+        if [ "$STATE" = "Charging" ] || [ "$LEVEL" -gt "$THRESHOLD" ]; then
+            NOTIFIED=0
+        fi
+
+    fi
+
+    sleep 30
+
+done
